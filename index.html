@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Mapa</title>
+<style>
+ html,body{margin:0;height:100%;background:#F7F8F6;color:#142D3C;
+  font:500 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+ main{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+ p{max-width:26em;text-align:center;margin:0}
+ .punto{width:10px;height:10px;border-radius:50%;background:#288D9F;display:inline-block;margin-right:10px;
+  animation:l 1s ease-in-out infinite alternate}
+ @keyframes l{from{opacity:.25}to{opacity:1}}
+</style></head>
+<body><main><p id="msg"><span class="punto"></span>Abriendo…</p></main>
+<script>
+(async () => {
+  const msg = document.getElementById('msg');
+  const k = new URLSearchParams(location.hash.slice(1)).get('k');
+  const reintentar = () => addEventListener('hashchange', () => location.reload());  // si luego pegan el enlace bueno
+  if (!k) { msg.textContent = 'Para ver esta página hace falta el enlace completo que te enviaron.'; reintentar(); return; }
+  try {
+    const b = k.replace(/-/g, '+').replace(/_/g, '/');
+    const raw = Uint8Array.from(atob(b + '='.repeat((4 - b.length % 4) % 4)), c => c.charCodeAt(0));
+    const llave = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const r = await fetch('d.bin', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('descarga');
+    const buf = new Uint8Array(await r.arrayBuffer());
+    const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, llave, buf.slice(12));
+    const html = new TextDecoder().decode(claro);
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    msg.textContent = 'El enlace no está completo o ya no es válido. Pide que te lo envíen de nuevo.';
+    reintentar();
+  }
+})();
+</script></body></html>
